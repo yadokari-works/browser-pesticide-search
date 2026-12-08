@@ -112,10 +112,10 @@ def discover_sikkou_zips() -> dict:
 
 
 def clean_old_sikkou_xls() -> None:
-    """古い失効農薬 .xls を削除（ファイル名の日付が更新ごとに変わるので残骸が溜まるのを防ぐ）。"""
+    """古い失効農薬 .xls / .xlsx を削除（ファイル名の日付が更新ごとに変わるので残骸が溜まるのを防ぐ）。"""
     if not SIKKOU_DIR.exists():
         return
-    for old in SIKKOU_DIR.glob("sikkou*.xls"):
+    for old in SIKKOU_DIR.glob("sikkou*.xls*"):
         old.unlink()
 
 

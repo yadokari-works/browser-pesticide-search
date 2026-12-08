@@ -31,11 +31,6 @@ try:
 except ImportError:
     sys.exit("ERROR: openpyxl が必要です。pip3 install openpyxl を実行してください。")
 
-try:
-    import xlrd  # 旧 .xls 用
-except ImportError:
-    xlrd = None
-
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 RAW_DIR = PROJECT_ROOT / "rawdata"
 OUT_DIR = PROJECT_ROOT / "src" / "data"
@@ -64,21 +59,21 @@ def _famic_date_from_path(path: Path) -> str:
 
 
 def _sikkou_date_from_path(path: Path) -> str:
-    """sikkounouyaku_20260531.xls → '2026-05-31'"""
-    m = re.match(r"sikkounouyaku_(\d{4})(\d{2})(\d{2})\.xls", path.name)
+    """sikkounouyaku_20260531.xlsx → '2026-05-31'"""
+    m = re.match(r"sikkounouyaku_(\d{4})(\d{2})(\d{2})\.xlsx", path.name)
     if not m:
         return "不明"
     return f"{m.group(1)}-{m.group(2)}-{m.group(3)}"
 
 
 def _pick_sikkou_xls() -> Path:
-    """失効農薬一覧 .xls はファイル名の日付 (sikkounouyaku_YYYYMMDD.xls) が
+    """失効農薬一覧 .xlsx はファイル名の日付 (sikkounouyaku_YYYYMMDD.xlsx) が
     更新ごとに変わるため、最新を自動検出する。失効剤データは任意項目なので、
     見つからない場合は存在しないパスを返し、load_cancelled_pesticides() の
     存在チェックでスキップさせる（FAMIC本体と違い sys.exit はしない）。"""
-    candidates = sorted((RAW_DIR / "sikkou").glob("sikkounouyaku_*.xls"))
+    candidates = sorted((RAW_DIR / "sikkou").glob("sikkounouyaku_*.xlsx"))
     if not candidates:
-        return RAW_DIR / "sikkou" / "sikkounouyaku_not_found.xls"
+        return RAW_DIR / "sikkou" / "sikkounouyaku_not_found.xlsx"
     return candidates[-1]  # ファイル名末尾が日付なのでアルファベット順 = 最新
 
 
@@ -623,11 +618,14 @@ def tag_rac_systems(products):
 
 
 def excel_serial_to_date(serial):
-    """Excel シリアル日付 → 'YYYY/M/D' 文字列"""
+    """Excel の日付 (日付型またはシリアル値) → 'YYYY/M/D' 文字列"""
     if not serial or serial == 0:
         return ""
+    # openpyxl は日付書式のセルを datetime で返す
+    if isinstance(serial, datetime):
+        return f"{serial.year}/{serial.month}/{serial.day}"
     try:
-        from datetime import datetime, timedelta
+        from datetime import timedelta
         # Excel epoch は 1899-12-30 (1900-02-29 バグ補正済みベース)
         base = datetime(1899, 12, 30)
         dt = base + timedelta(days=int(serial))
@@ -638,27 +636,24 @@ def excel_serial_to_date(serial):
 
 def load_cancelled_pesticides():
     """
-    失効農薬 .xls → List[{reg_no, type_name, product_name, company, reg_date, expire_date, reason}]
+    失効農薬 .xlsx → List[{reg_no, type_name, product_name, company, reg_date, expire_date, reason}]
     シート「失効農薬一覧」: 登録番号/農薬の種類/農薬の名称/登録を有していた者の略称/登録年月日/失効年月日/失効理由
     シート「失効理由」: 表示番号 → 失効理由テキスト
     """
-    if not SIKKOU_XLS.exists() or xlrd is None:
-        reason = "失効農薬ファイルが無い" if not SIKKOU_XLS.exists() else "xlrd が未インストール (pip3 install xlrd)"
+    if not SIKKOU_XLS.exists():
+        reason = "失効農薬ファイル (rawdata/sikkou/sikkounouyaku_*.xlsx) が無い"
         if ALLOW_NO_CANCELLED:
             print(f"  ({reason} → --allow-no-cancelled のため失効剤なしで続ける)")
             return []
         # 黙って失効剤を落とすと pesticides.json が現行剤だけに縮むため、明示しない限り止める
         sys.exit(f"ERROR: {reason}。失効剤なしで作るときは --allow-no-cancelled を付けてください。")
 
-    wb = xlrd.open_workbook(str(SIKKOU_XLS))
+    wb = load_workbook(SIKKOU_XLS, read_only=True, data_only=True)
 
     # 失効理由マスター
     reason_map = {}
-    if "失効理由" in wb.sheet_names():
-        sh = wb.sheet_by_name("失効理由")
-        for r in range(2, sh.nrows):
-            key = sh.cell_value(r, 0)
-            val = sh.cell_value(r, 1)
+    if "失効理由" in wb.sheetnames:
+        for key, val in wb["失効理由"].iter_rows(min_row=3, max_col=2, values_only=True):
             if key and val:
                 try:
                     reason_map[int(key)] = str(val).strip()
@@ -666,11 +661,10 @@ def load_cancelled_pesticides():
                     pass
 
     # 失効農薬一覧
-    sh = wb.sheet_by_name("失効農薬一覧")
     records = []
-    # ヘッダは row 1 (0-indexed)、row 0 はファイル識別子
-    for r in range(2, sh.nrows):
-        reg_raw = sh.cell_value(r, 0)
+    # 1 行目はファイル識別子、2 行目がヘッダ
+    for row in wb["失効農薬一覧"].iter_rows(min_row=3, max_col=7, values_only=True):
+        reg_raw = row[0]
         if not reg_raw:
             continue
         try:
@@ -678,7 +672,7 @@ def load_cancelled_pesticides():
         except (ValueError, TypeError):
             continue
 
-        reason_raw = sh.cell_value(r, 6)
+        reason_raw = row[6]
         reason_text = ""
         if reason_raw:
             try:
@@ -688,13 +682,14 @@ def load_cancelled_pesticides():
 
         records.append({
             "reg_no": reg_no,
-            "type_name": norm(sh.cell_value(r, 1)),
-            "product_name": norm(sh.cell_value(r, 2)),
-            "company": norm(sh.cell_value(r, 3)),
-            "reg_date": excel_serial_to_date(sh.cell_value(r, 4)),
-            "expire_date": excel_serial_to_date(sh.cell_value(r, 5)),
+            "type_name": norm(row[1]),
+            "product_name": norm(row[2]),
+            "company": norm(row[3]),
+            "reg_date": excel_serial_to_date(row[4]),
+            "expire_date": excel_serial_to_date(row[5]),
             "reason": reason_text,
         })
+    wb.close()
     return records
 
 
