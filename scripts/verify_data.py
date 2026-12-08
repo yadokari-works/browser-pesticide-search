@@ -77,7 +77,7 @@ def main():
     if missing_ing:
         errors.append(f"成分の無い有効剤 {len(missing_ing)} 件")
     if not cancelled:
-        errors.append("失効剤が 0 件 (失効農薬一覧の読み込みに失敗した可能性。xlrd を確認)")
+        errors.append("失効剤が 0 件 (失効農薬一覧の読み込みに失敗した可能性。rawdata/sikkou/sikkounouyaku_*.xlsx を確認)")
 
     # 検証3: RAC コード分布
     rac_codes = Counter()

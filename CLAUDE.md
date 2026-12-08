@@ -49,7 +49,7 @@ scripts/install_auto_update_mac.sh install|run|status|uninstall
 
 テストに単体実行の仕組みは無い。1 ケースだけ確かめたいときは、`test_search.mjs` と同じように `src/js/core/*.js` を import する小さなスクリプトを書いて実行する。`app.js` は DOM に依存するため Node から import できない。
 
-依存: Python 3 (`openpyxl`, `pillow`, `xlrd`。`build_crop_groups.py` だけ `pdfplumber`)、Node。`xlrd` が無いか失効農薬の `.xls` が無いと、`build_data.py` はエラーで止まる (`pesticides.json` が現行剤だけに縮むのを防ぐため)。失効剤なしで作るときだけ `--allow-no-cancelled` を付ける。
+依存: Python 3 (`openpyxl`, `pillow`。`build_crop_groups.py` だけ `pdfplumber`)、Node。失効農薬の `.xlsx` が無いと、`build_data.py` はエラーで止まる (`pesticides.json` が現行剤だけに縮むのを防ぐため)。失効剤なしで作るときだけ `--allow-no-cancelled` を付ける。
 
 ## アーキテクチャ
 
@@ -57,7 +57,7 @@ scripts/install_auto_update_mac.sh install|run|status|uninstall
 
 `scripts/update_data.py` は FAMIC の index ページの HTML から最新 zip の URL を抜き出して取得する。そのため、FAMIC 側のページ構成が変わると壊れる。`build_data.py` が生成するものは次の 2 つ。
 
-- `src/data/pesticides.json`: `products[]`。**有効剤が先、失効剤が後**に並ぶ (結果は 500 グループで打ち切るので、この順序に依存している)。失効剤は `ingredients` が空で適用情報も無く、`expire_date` / `expire_reason` を持つ。失効農薬の成分ファイル (`sikkouseibun_*.xls`) は登録番号の列が無い「失効有効成分一覧」なので、商品の成分には使えない。
+- `src/data/pesticides.json`: `products[]`。**有効剤が先、失効剤が後**に並ぶ (結果は 500 グループで打ち切るので、この順序に依存している)。失効剤は `ingredients` が空で適用情報も無く、`expire_date` / `expire_reason` を持つ。失効農薬の成分ファイル (`sikkouseibun_*.xlsx`) は登録番号の列が無い「失効有効成分一覧」なので、商品の成分には使えない。
   - 用途が殺虫・殺菌・除草のどれでもない剤は捨てる。ただし用途「農薬肥料」は、成分が用途 1 つだけの現行剤で使われている用途から推定して取り込む (`infer_categories_from_ingredients`。`original_category` は「農薬肥料」のまま。成分が植調剤のウニコナゾールP だけの剤は推定できず捨てる)。用途「その他」は取り込まない。
   - `formulation` は FAMIC の剤型名 (乳剤・液剤・くん蒸剤など) を使い、商品名の末尾でフロアブル剤・ジャンボ剤・ベイト剤を分ける。
   - `total_usage_names`: 適用部の「有効成分①〜⑤を含む農薬の総使用回数」の①〜⑤が指す成分名 (基本部の成分の行の順)。

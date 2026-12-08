@@ -32,8 +32,8 @@ case "${1:-}" in
     if [ -z "$PY" ]; then
       echo "[エラー] python3 が見つかりません" >&2; exit 1
     fi
-    if ! "$PY" -c "import openpyxl, xlrd, PIL" 2>/dev/null; then
-      echo "[エラー] $PY に openpyxl・xlrd・pillow がありません: $PY -m pip install openpyxl xlrd pillow" >&2; exit 1
+    if ! "$PY" -c "import openpyxl, PIL" 2>/dev/null; then
+      echo "[エラー] $PY に openpyxl・pillow がありません: $PY -m pip install openpyxl pillow" >&2; exit 1
     fi
     mkdir -p "$STATE_DIR" "$LOG_DIR" "$HOME/Library/LaunchAgents"
     install -m 755 "$REPO/scripts/auto_update_mac.sh" "$RUNNER"
