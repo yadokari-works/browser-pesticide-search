@@ -36,6 +36,7 @@ rawdata/famic/*.csv
 rawdata/famic_*.zip
 rawdata/mechanism_rac.xlsx
 rawdata/sikkou/*.xls
+rawdata/sikkou/*.xlsx
 rawdata/sikkou_*.zip
 rawdata/sikkou/unclassified_dropped.json
 
