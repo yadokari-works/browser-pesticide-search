@@ -3,7 +3,7 @@
  */
 
 import { buildIndex, search, buildRowCondition, hasRowCondition, filterApplications } from "./core/search.js";
-import { applyFilters, DEFAULT_FILTERS, countFormulations, attachBrandedFlags, groupKeyOf } from "./core/filter.js";
+import { applyFilters, DEFAULT_FILTERS, CATEGORY_ORDER, countFormulations, attachBrandedFlags, groupKeyOf } from "./core/filter.js";
 import { splitRacCode, stripCompanyFromName, expandSearchableCrops, searchablePest, normalize, cropGroupMembers, appEntry, entryHasCrop } from "./core/normalize.js";
 import { buildResistanceIndex, resolveTaxa, findResistance, recordsByRacCode, summarizeResistance, pestNamesForTaxa, isOverseasRecord, RESISTANCE_LEVELS, RES_PREFECTURES } from "./core/resistance.js";
 import { preharvestText, totalUsageFor, summarizeUsage } from "./core/usage.js";
@@ -152,16 +152,32 @@ function renderHeader() {
     `${toReiwa(sources.famic)} FAMIC登録情報 / ${toReiwa(sources.famic_cancelled || "")} 失効情報 / RAC ${toReiwa(sources.rac)}版 / 最終更新: ${toReiwa(state.db.generated_at)}`;
 }
 
+// 用途「その他」の説明 (フィルタとバッジのツールチップ)
+const OTHER_CATEGORY_HINT = "FAMIC の用途が殺虫剤・殺菌剤・除草剤でないが、病害虫・雑草名の適用がある剤 (植物成長調整剤、交信かく乱剤・誘引剤、殺そ剤など)";
+
+/**
+ * 用途のバッジに添える FAMIC の用途の原表記。農薬肥料と、用途「その他」に入れた剤のうち原表記が「その他」でない
+ * もの (植物成長調整剤・殺そ剤) を出す。商品のまとまりで重複は除く
+ */
+function originalCategoryBadges(products) {
+  const names = new Set();
+  for (const p of products) {
+    const o = p.original_category;
+    if (o === "農薬肥料" || ((p.categories || []).includes("その他") && o && o !== "その他")) names.add(o);
+  }
+  return [...names].map(o => ` <span class="badge" title="用途（FAMIC原表記）">${escapeHtml(o)}</span>`).join("");
+}
+
 function renderFilters() {
   const catDiv = $("#filter-categories");
-  const counts = { 殺虫剤: 0, 殺菌剤: 0, 除草剤: 0 };
+  const counts = {};
   for (const p of state.db.products) {
     const cats = p.categories || [p.category];
     for (const c of cats) counts[c] = (counts[c] || 0) + 1;
   }
-  catDiv.innerHTML = ["殺虫剤", "殺菌剤", "除草剤"]
+  catDiv.innerHTML = CATEGORY_ORDER
     .map(c => `
-      <label class="filter-option">
+      <label class="filter-option"${c === "その他" ? ` title="${OTHER_CATEGORY_HINT}"` : ""}>
         <input type="checkbox" data-cat="${c}" ${state.filters.categories.has(c) ? "checked" : ""}>
         <span class="badge category-${c}">${c}</span>
         <span class="filter-count">${counts[c] || 0}</span>
@@ -334,7 +350,7 @@ function renderResults(groups, productCount) {
 function renderGroupCard(g, idx, cond) {
   const rep = g.products.find(p => p.status !== "失効") || g.products[0];
   // グループ内の全商品のカテゴリを和集合 (殺虫殺菌両用剤や混在グループの正確な表示)
-  const catOrder = ["殺虫剤", "殺菌剤", "除草剤"];
+  const catOrder = CATEGORY_ORDER;
   const catSet = new Set();
   for (const p of g.products) {
     for (const c of (p.categories || [p.category])) catSet.add(c);
@@ -344,7 +360,7 @@ function renderGroupCard(g, idx, cond) {
     return `<span class="badge ingredient">${escapeHtml(i.name)}${racBadgesHtml(i, cats)}</span>`;
   }).join("");
   const catBadges = cats.map(c => `<span class="badge category-${c}">${c}</span>`).join(" ")
-    + (g.products.some(p => p.original_category === "農薬肥料") ? ` <span class="badge" title="用途（FAMIC原表記）">農薬肥料</span>` : "");
+    + originalCategoryBadges(g.products);
   const activeCount = g.products.filter(p => p.status !== "失効").length;
   const cancelledCount = g.products.length - activeCount;
   const statusBadge = (activeCount > 0 ? `<span class="badge status-active">有効 ${activeCount}</span>` : "")
@@ -432,7 +448,7 @@ async function openGroupDetail(groupIdx) {
   await loadApplications();
 
   const rep = g.products.find(p => p.status !== "失効") || g.products[0];
-  const catOrder = ["殺虫剤", "殺菌剤", "除草剤"];
+  const catOrder = CATEGORY_ORDER;
   const catSet = new Set();
   for (const p of g.products) {
     for (const c of (p.categories || [p.category])) catSet.add(c);

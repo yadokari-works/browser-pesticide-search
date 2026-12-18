@@ -722,6 +722,22 @@ console.log("--- レビュー指摘 (2026-10-18) ---");
     console.log("⚠ 用途「農薬肥料」の剤が無いため、確認を飛ばした");
   }
 
+  // 用途が殺虫・殺菌・除草でなくても、病害虫・雑草名の適用がある剤は用途「その他」で引ける
+  // (ジャスモメート液剤は用途が植物成長調整剤で、トマトのアザミウマ類に登録がある)
+  const jas = db.products.find(p => p.product_name === "ジャスモメート液剤");
+  if (jas) {
+    const got = run("トマト アザミウマ", "and");
+    check(got.includes(jas) && jas.categories.join() === "その他" && jas.original_category === "植物成長調整剤",
+      `"トマト アザミウマ" に ジャスモメート液剤 (用途 ${jas.categories.join("+")}、FAMIC の用途 ${jas.original_category}) が含まれる`);
+    const noOther = applyFilters(search("トマト アザミウマ", index, null, "and"), { ...baseFilters(), categories: new Set(["殺虫剤", "殺菌剤", "除草剤"]) });
+    check(!noOther.includes(jas), `用途「その他」を外すと ジャスモメート液剤 は出ない`);
+    const others = db.products.filter(p => p.status === "有効" && (p.categories || []).includes("その他"));
+    const noPest = others.filter(p => !(applications[String(p.reg_no)] || []).some(a => a.pest && a.pest !== "-"));
+    check(others.length > 0 && noPest.length === 0, `用途「その他」の有効剤 ${others.length} 商品はすべて、病害虫・雑草名のある適用行を持つ` + (noPest.length ? ` /* 例外: ${names(noPest)} */` : ""));
+  } else {
+    console.log("⚠ ジャスモメート液剤が無いため、用途「その他」の確認を飛ばした");
+  }
+
   // 屋号付きを除外: 同じグループの屋号の無い商品が結果に無いときは表示する
   const yashi = run("ヤシ類 タイワンカブトムシ", "and");
   if ((applications[String((db.products.find(p => p.product_name === "サンケイダイアジノン粒剤5") || {}).reg_no)] || []).length) {

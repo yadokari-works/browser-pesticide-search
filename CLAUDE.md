@@ -58,7 +58,9 @@ scripts/install_auto_update_mac.sh install|run|status|uninstall
 `scripts/update_data.py` は FAMIC の index ページの HTML から最新 zip の URL を抜き出して取得する。そのため、FAMIC 側のページ構成が変わると壊れる。`build_data.py` が生成するものは次の 2 つ。
 
 - `src/data/pesticides.json`: `products[]`。**有効剤が先、失効剤が後**に並ぶ (結果は 500 グループで打ち切るので、この順序に依存している)。失効剤は `ingredients` が空で適用情報も無く、`expire_date` / `expire_reason` を持つ。失効農薬の成分ファイル (`sikkouseibun_*.xlsx`) は登録番号の列が無い「失効有効成分一覧」なので、商品の成分には使えない。
-  - 用途が殺虫・殺菌・除草のどれでもない剤は捨てる。ただし用途「農薬肥料」は、成分が用途 1 つだけの現行剤で使われている用途から推定して取り込む (`infer_categories_from_ingredients`。`original_category` は「農薬肥料」のまま。成分が植調剤のウニコナゾールP だけの剤は推定できず捨てる)。用途「その他」は取り込まない。
+  - 用途が殺虫・殺菌・除草のどれでもない剤は、次の 2 つを除いて捨てる。
+    - 用途「農薬肥料」は、成分が用途 1 つだけの現行剤で使われている用途から推定して取り込む (`infer_categories_from_ingredients`。`original_category` は「農薬肥料」のまま。成分が植調剤のウニコナゾールP だけの剤は推定できず捨てる)。
+    - 用途が植物成長調整剤・殺そ剤・その他でも、適用行に病害虫・雑草名がある現行剤 (`has_pest_rows`。ジャスモメート液剤のアザミウマ類、交信かく乱剤・誘引剤、殺そ剤、生石灰・石灰窒素など) は取り込む。用途は RAC コードのある成分からだけ推定し (ユーゲサイドD → 殺虫剤、ナインG乳剤 → 除草剤)、推定できなければ用途「その他」(`OTHER_CATEGORY`。`filter.js` の `CATEGORY_ORDER` と画面の用途フィルタに同じ名前がある) にする。`original_category` は FAMIC の用途のまま。使用目的だけの植物成長調整剤・展着剤は捨てる。失効剤は適用情報が無いので、この規則では取り込まない。この範囲は 2026-12-18 に利用者が決めた。新しく入った成分には `rac_manual.json` で `out_of_scope` を付ける。
   - `formulation` は FAMIC の剤型名 (乳剤・液剤・くん蒸剤など) を使い、商品名の末尾でフロアブル剤・ジャンボ剤・ベイト剤を分ける。
   - `total_usage_names`: 適用部の「有効成分①〜⑤を含む農薬の総使用回数」の①〜⑤が指す成分名 (基本部の成分の行の順)。
 - `src/data/applications.json`: `applications[登録番号の文字列] = [{crop, place, pest, purpose, dosage, spray, timing, count, method, fumi_time, fumi_temp, soil, zone, totals}]`。有効剤のみ。**空の項目は書き出さない** (読む側は `a.place` などが無い前提で書く)。`totals` は成分ごとの総使用回数の配列で、どの成分も本剤の使用回数と同じ行では省き、総使用回数が無い行は `[]` にする (`src/js/core/usage.js` の `totalUsageFor` がこの約束で読む)。

@@ -259,6 +259,14 @@ def build_ingredient_category_hints(basic_records, single_only=False):
 
 
 CATEGORY_ORDER = ["殺虫剤", "殺菌剤", "除草剤"]
+# FAMIC の用途が殺虫・殺菌・除草のどれでもなく、成分からも推定できないが、病害虫・雑草名の適用を持つ剤の用途
+# (プロヒドロジャスモン液剤のアザミウマ類、交信かく乱剤、殺そ剤など)。画面の用途フィルタにも同じ名前がある
+OTHER_CATEGORY = "その他"
+
+
+def has_pest_rows(app_rows):
+    """適用行のどれかに病害虫・雑草名があるか (使用目的だけの植物成長調整剤などは False)"""
+    return any(a.get("pest") and a["pest"] != "-" for a in app_rows)
 
 
 def infer_categories_from_ingredients(basic_rec, single_hints, ingredient_hints):
@@ -595,8 +603,11 @@ def tag_rac_systems(products):
     for p in products:
         if p.get("status") != "有効" or len(p["categories"]) != 1:
             continue
+        sys_of_cat = RAC_SYS_OF_CATEGORY.get(p["categories"][0])  # 用途「その他」に系統は無い
+        if not sys_of_cat:
+            continue
         for ing in p["ingredients"]:
-            votes[ing["name"]].add(RAC_SYS_OF_CATEGORY[p["categories"][0]])
+            votes[ing["name"]].add(sys_of_cat)
     tagged = 0
     undecided = defaultdict(list)
     for p in products:
@@ -728,6 +739,7 @@ def build():
     cancelled_count = 0
     totals_mismatch = []  # 総使用回数の数が成分の数を超える剤 (①〜⑤の対応が取れない)
     fertilizer_included, fertilizer_dropped = [], []  # 用途「農薬肥料」の剤 (取り込んだもの / 用途を推定できず除いたもの)
+    pest_row_included = []  # 用途が殺虫・殺菌・除草でないが、病害虫・雑草名の適用があるので取り込んだ剤
 
     for reg_no, b in sorted(basic.items()):
         categories = pick_categories(b["category"])
@@ -736,8 +748,16 @@ def build():
             # 農薬肥料は用途欄に殺虫・殺菌・除草が無いので、成分から用途を推定して取り込む
             categories = infer_categories_from_ingredients(b, single_hints, ingredient_hints)
             (fertilizer_included if categories else fertilizer_dropped).append((b["product_name"], categories))
+        if not categories and has_pest_rows(apps.get(reg_no, [])):
+            # 用途が植物成長調整剤・殺そ剤・その他でも、病害虫・雑草名の適用があれば防除に使う剤として取り込む
+            # 用途は RAC コードのある成分 (ダイアジノン・チウラム・ニコスルフロンなど) からだけ推定する。コードの無い
+            # 植物成長調整剤の成分 (パクロブトラゾールなど) は、殺菌植調剤での使われ方から殺菌剤と推定されてしまうため
+            coded = {i["name"] for i in merge_ingredients(b, rac.get(reg_no), ing_master, manual_map) if i.get("rac_code")}
+            coded_only = {"ingredients_raw": [i for i in b["ingredients_raw"] if i["name"] in coded]}
+            categories = infer_categories_from_ingredients(coded_only, single_hints, ingredient_hints) or [OTHER_CATEGORY]
+            pest_row_included.append((b["category"], b["product_name"], categories))
         if not categories:
-            continue  # 殺そ剤・植物成長調整剤・用途「その他」など除外
+            continue  # 病害虫・雑草名の適用が無い植物成長調整剤・展着剤などは除外
 
         household = is_household(b["product_name"], b["formulation"])
         if household:
@@ -834,6 +854,8 @@ def build():
           f"({dict(Counter('+'.join(c) for _, c in fertilizer_included))})、用途を推定できず除外 {len(fertilizer_dropped)} 件")
     for name, _ in fertilizer_dropped:
         print(f"    除外: {name}")
+    print(f"病害虫・雑草名の適用があるので取り込んだ剤 (用途が殺虫・殺菌・除草でない): {len(pest_row_included)} 件 "
+          f"({dict(Counter(f'{orig}→' + '+'.join(c) for orig, _, c in pest_row_included))})")
 
     if totals_mismatch:
         sys.exit(f"ERROR: 総使用回数の数が成分の数を超える剤があります (①〜⑤の対応が取れない): {totals_mismatch[:5]}")

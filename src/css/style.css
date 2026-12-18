@@ -424,6 +424,7 @@ button.primary:hover { background: var(--accent-hover); }
 .badge.category-殺虫剤 { background: var(--cat-insect-bg); color: var(--cat-insect); font-weight: 600; }
 .badge.category-殺菌剤 { background: var(--cat-fungus-bg); color: var(--cat-fungus); font-weight: 600; }
 .badge.category-除草剤 { background: var(--cat-herbicide-bg); color: var(--cat-herbicide); font-weight: 600; }
+.badge.category-その他 { font-weight: 600; }
 .badge.status-active { background: var(--status-active-bg); color: var(--status-active); }
 .badge.status-inactive { background: var(--status-inactive-bg); color: var(--status-inactive); }
 .badge.household { background: var(--warn-bg); color: var(--warn); }

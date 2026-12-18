@@ -1,6 +1,6 @@
 /**
  * フィルタリング
- * - 用途カテゴリ (殺虫剤/殺菌剤/除草剤)
+ * - 用途カテゴリ (殺虫剤/殺菌剤/除草剤/その他)
  * - 家庭向け除外
  * - 屋号付き (同一処方の代理店/OEM品) 除外 (同じグループの屋号の無い商品が結果にあるときだけ)
  * - 剤型マルチセレクト
@@ -9,8 +9,12 @@
 
 import { normalize, entryHasCrop, entryHasPest, cropsMayHave, searchablePest } from "./normalize.js";
 
+// 用途の並び順。「その他」は、FAMIC の用途が殺虫・殺菌・除草でないが病害虫・雑草名の適用を持つ剤
+// (植物成長調整剤のプロヒドロジャスモン、交信かく乱剤、殺そ剤など。scripts/build_data.py の OTHER_CATEGORY)
+export const CATEGORY_ORDER = ["殺虫剤", "殺菌剤", "除草剤", "その他"];
+
 export const DEFAULT_FILTERS = {
-  categories: new Set(["殺虫剤", "殺菌剤", "除草剤"]),
+  categories: new Set(CATEGORY_ORDER),
   statuses: new Set(["有効", "失効"]),  // デフォルト両方表示
   excludeHousehold: true,
   excludeBranded: true,  // 屋号付き (同一処方の代理店/OEM品) を除外
