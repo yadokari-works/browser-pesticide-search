@@ -111,3 +111,6 @@ liriomyza_chinensis,Liriomyza chinensis,,ネギハモグリバエ,昆虫,関東�
 sogatella_furcifera,Sogatella furcifera,Delphacodes furcifera,セジロウンカ,昆虫,日本応用動物昆虫学会 編『農林有害動物・昆虫名鑑 増補改訂版』(2006)・九州病害虫研究会報 65:90-93 (2019),AI照合 (Gemini Neon),2026-11-22,イネウンカ類の一種。トビイロウンカ・ヒメトビウンカと並び水稲の重要害虫。
 phomopsis_asparagi,Phomopsis asparagi,Phoma asparagi,アスパラガス茎枯病菌,糸状菌,"日本植物病名目録 第3版 (2025年12月, p.157)・岡山県農林水産総合センター農業研究所研究報告 11:29-36 (2020)",AI照合 (Gemini Neon),2026-11-22,アスパラガス茎枯病の病原菌。日本植物病名目録 第3版 p.157 および新旧対照表 (2026-09-16 変更なし) 準拠。
 adoxophyes_honmai,Adoxophyes honmai,,チャノコカクモンハマキ,昆虫,日本応用動物昆虫学会 編『農林有害動物・昆虫名鑑 増補改訂版』(2006)・日本応用動物昆虫学会誌 61(2):109-117 (2017),AI照合 (Gemini Neon),2026-11-22,チャの重要害虫（チョウ目ハマキガ科）。
+podosphaera_aphanis,Podosphaera aphanis var. aphanis,Sphaerotheca aphanis var. aphanis;Sphaerotheca humuli,,糸状菌,日本植物病名データベース (農研機構 ジーンバンク) id=3502 (イチゴ うどんこ病) に病原として記載,AI照合 (Claude Fable 5.2),2026-12-18,イチゴうどんこ病菌。和名の欄は空 (病害虫名「うどんこ病」は作物ごとの対応で引く)
+leveillula_taurica,Leveillula taurica,Oidiopsis sicula,,糸状菌,日本植物病名データベース (農研機構 ジーンバンク) id=3593 (トマト うどんこ病) に病原 (1) として記載,AI照合 (Claude Fable 5.2),2026-12-18,トマトうどんこ病菌の 1 つ。同じページは完全世代は未記録とする
+pseudoidium_neolycopersici,Pseudoidium neolycopersici,Oidium neolycopersici,,糸状菌,日本植物病名データベース (農研機構 ジーンバンク) id=3593 (トマト うどんこ病) に病原 (3) として記載,AI照合 (Claude Fable 5.2),2026-12-18,トマトうどんこ病菌の 1 つ
